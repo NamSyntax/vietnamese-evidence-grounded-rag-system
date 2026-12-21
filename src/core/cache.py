@@ -1,51 +1,50 @@
+"""Optional answer cache. Session authorization and live version checks are external."""
+
 import json
-import hashlib
-import redis.asyncio as redis
-from src.core.config import settings
+import logging
+from hashlib import sha256
+from typing import Any
 
-# init Redis client (async)
-redis_db = redis.from_url(settings.REDIS_URL, encoding="utf-8", decode_responses=True)
-
-
-# set processing status
-async def set_upload_status(session_id: str, status: str, expire_seconds: int = 3600):
-    """save file processing status, auto delete after 1 hour"""
-    await redis_db.set(f"status:{session_id}", status, ex=expire_seconds)
+logger = logging.getLogger(__name__)
 
 
-# get processing status
-async def get_upload_status(session_id: str) -> str:
-    status = await redis_db.get(f"status:{session_id}")
-    return status or "Không tìm thấy phiên xử lý."
+class AnswerCache:
+    def __init__(self, url: str | None):
+        self.client: Any = None
+        if url:
+            from redis.asyncio import Redis
 
+            self.client = Redis.from_url(
+                url, socket_timeout=1, socket_connect_timeout=1, decode_responses=True
+            )
 
-# clear session data
-async def clear_session_data(session_id: str):
-    await redis_db.delete(f"status:{session_id}")
+    @staticmethod
+    def key(owner: str, versions: dict[str, str], profile: str, request: dict) -> str:
+        body = json.dumps([versions, profile, request], sort_keys=True, ensure_ascii=False)
+        return f"vegrag:v1:{owner}:{sha256(body.encode()).hexdigest()}"
 
+    async def get(self, key: str) -> dict | None:
+        if self.client:
+            try:
+                value = await self.client.get(key)
+                if value:
+                    return json.loads(value)
+            except Exception:
+                logger.warning("Cache read unavailable", exc_info=True)
+        return None
 
-def _hash_query(session_id: str, query: str) -> str:
-    # hash query key
-    clean_query = " ".join(query.lower().split())
-    query_hash = hashlib.md5(clean_query.encode()).hexdigest()
-    return f"cache:{session_id}:{query_hash}"
+    async def set(self, key: str, value: dict) -> None:
+        if self.client:
+            try:
+                await self.client.set(key, json.dumps(value, ensure_ascii=False), ex=900)
+            except Exception:
+                logger.warning("Cache write unavailable", exc_info=True)
 
+    async def purge(self, owner: str) -> None:
+        if self.client:
+            async for key in self.client.scan_iter(match=f"vegrag:v1:{owner}:*", count=100):
+                await self.client.delete(key)
 
-# get response from cache
-async def get_cached_response(session_id: str, query: str):
-    """check if query has been answered in session"""
-    key = _hash_query(session_id, query)
-    cached_data = await redis_db.get(key)
-    if cached_data:
-        return json.loads(cached_data)
-    return None
-
-
-# save response to cache
-async def set_cached_response(
-    session_id: str, query: str, response: str, sources: list, expire_seconds: int = 86400
-):
-    """save answer to cache (24h default)"""
-    key = _hash_query(session_id, query)
-    data = {"response": response, "sources": sources}
-    await redis_db.set(key, json.dumps(data), ex=expire_seconds)
+    async def close(self) -> None:
+        if self.client:
+            await self.client.aclose()
