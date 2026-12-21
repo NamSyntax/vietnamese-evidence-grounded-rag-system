@@ -6,7 +6,7 @@ data/*.pdf
 data/*.jsonl
 !data/rag_evaluation_dataset.jsonl
 qdrant_storage/
-dump.rdb   
+dump.rdb
 
 # Evaluation & Generation Scripts (Keep Private)
 evaluation/graph_report.py
@@ -77,3 +77,13 @@ htmlcov/
 Thumbs.db
 
 !data/.gitkeep
+# Local runtime, optional models, build products and generated evidence
+.var/
+.vegrag/
+models/
+node_modules/
+frontend/dist/
+frontend/.vite/
+*.tsbuildinfo
+playwright-report/
+test-results/
