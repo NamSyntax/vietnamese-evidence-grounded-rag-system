@@ -70,9 +70,13 @@ def _bounded(lines: Iterable[Line], heading: str, kind: str) -> Iterator[Passage
                 parts, source = [], []
                 tokens = length = 0
             if parts:
+                after_title = kind == "clause" and len(parts) == 1 and heading.endswith(parts[0])
                 parts.append(
                     "\n"
-                    if line.table or _LIST.match(line.text) or _CLAUSE.match(line.text)
+                    if after_title
+                    or line.table
+                    or _LIST.match(line.text)
+                    or _CLAUSE.match(line.text)
                     else " "
                 )
             parts.append(line.text)
@@ -139,6 +143,8 @@ def chunk_pages(pages: list[list[Line]]) -> list[Passage]:
                 if block and (kind == "clause" or not _ARTICLE.match(block[0].text)):
                     flush()
                 clause = f"Khoản {number[1]}" if article else ""
+                if not article and line.bold and len(text) <= 120:
+                    clause = text
                 kind = "clause"
             elif _LIST.match(text):
                 if kind == "text":

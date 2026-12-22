@@ -33,7 +33,7 @@ _STAMP = re.compile(
     r"^(?:Người ký|Ký bởi|Thời gian ký|Ngày ký|Signed by|Digitally signed by)\s*:", re.IGNORECASE
 )
 _GAZETTE = re.compile(r"^CÔNG BÁO\s*/\s*Số", re.IGNORECASE)
-_PAGE = re.compile(r"(?:Trang\s*)?[-–]?\s*(\d{1,4})\s*[-–]?(?:\s*/\s*\d+)?", re.IGNORECASE)
+_PAGE = re.compile(r"(?:Trang\s*)?[-–]?\s*(\d{1,4})\s*[-–]?(?:\s*/\s*(\d{1,4}))?", re.IGNORECASE)
 
 
 def read_lines(page: pymupdf.Page, textpage: pymupdf.TextPage | None = None) -> list[Line]:
@@ -58,14 +58,19 @@ def read_lines(page: pymupdf.Page, textpage: pymupdf.TextPage | None = None) -> 
                 if _GAZETTE.match(text):
                     continue
                 if match := _PAGE.fullmatch(text):
-                    label = match[1]
+                    # Some reports print year / page rather than page / total.
+                    if 1900 <= int(match[1]) <= 2100:
+                        if match[2] and 0 < int(match[2]) <= len(page.parent):
+                            label = match[2]
+                    else:
+                        label = match[1]
                     continue
             if textpage is not None and len(text) <= 2 and not text.isdigit():
                 continue
             region = Region(page.number + 1, coords, textpage is not None)
-            group.append(
-                Line(text, region, all(s["flags"] & pymupdf.TEXT_FONT_BOLD for s in spans))
-            )
+            # A fallback font for a few accented glyphs can lose the bold flag.
+            bold_chars = sum(len(s["text"]) for s in spans if s["flags"] & pymupdf.TEXT_FONT_BOLD)
+            group.append(Line(text, region, bold_chars > len(text) * 0.7))
         if group and _STAMP.match(group[0].text) and len(group) <= 7:
             continue
         lines.extend(group)

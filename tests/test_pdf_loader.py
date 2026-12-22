@@ -62,6 +62,20 @@ def test_distinct_duplicate_pages_and_blank_gaps(tmp_path):
     assert "Trang 4" in result.warnings[0]
 
 
+def test_report_page_label_and_numbered_heading_with_accent_fallback(tmp_path):
+    doc = pymupdf.open()
+    page = doc.new_page()
+    page.insert_text((440, 45), "2026  /  01")
+    page.insert_htmlbox(
+        pymupdf.Rect(45, 120, 550, 450),
+        "<p><b>1. Nghỉ phép năm</b></p><p>Đơn phải có xác nhận.</p>",
+    )
+    passage = extract_pdf(save(doc, tmp_path), ocr=False).passages[0]
+    assert passage.heading == "1. Nghỉ phép năm"
+    assert passage.text == "1. Nghỉ phép năm\nĐơn phải có xác nhận."
+    assert {r.label for r in passage.regions} == {"01"}
+
+
 @pytest.mark.parametrize("rotation", [0, 90, 180, 270])
 def test_highlight_rect_matches_visual_crop_and_rotation(tmp_path, rotation):
     doc = pymupdf.open()
