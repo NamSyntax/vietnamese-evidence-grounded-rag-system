@@ -27,7 +27,7 @@ class Settings(BaseSettings):
     max_pages: int = Field(default=500, ge=1, le=3000)
     max_upload_mb: int = Field(default=40, ge=1, le=500)
     max_documents: int = Field(default=20, ge=1, le=100)
-    ingest_timeout: int = Field(default=600, ge=10)
+    ingest_timeout: int = Field(default=1200, ge=10)
     session_ttl_hours: int = Field(default=24, ge=1, le=720)
     max_queries: int = Field(default=4, ge=1, le=32)
     static_dir: Path = Path("frontend/dist")
