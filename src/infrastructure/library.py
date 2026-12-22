@@ -275,7 +275,7 @@ class Library:
         return {i: versions[i] for i in sorted(set(ids))}
 
     def chunks(self, owner: str, versions: dict[str, str]) -> list[Chunk]:
-        result = []
+        result: list[Chunk] = []
         with self.db() as db:
             for doc, version in versions.items():
                 rows = db.execute(

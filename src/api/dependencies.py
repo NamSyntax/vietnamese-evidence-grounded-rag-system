@@ -1,26 +1,30 @@
-# src/api/dependencies.py
-from fastapi import Request
-from src.retrieval.search_engine import RAGRetriever
-from src.generation.generator import RAGGenerator
-from src.ingestion.vector_store import VectorStoreManager
-from src.ingestion.pdf_loader import PDFIngestionPipeline
+from typing import Annotated
+from fastapi import Depends, HTTPException, Request
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+
+from src.application.qa import Application
+from src.infrastructure.library import Missing
 
 
-# dependency provider for retriever
-def get_retriever(request: Request) -> RAGRetriever:
-    return request.app.state.retriever
+def application(request: Request) -> Application:
+    return request.app.state.core
 
 
-# dependency provider for generator
-def get_generator(request: Request) -> RAGGenerator:
-    return request.app.state.generator
+Core = Annotated[Application, Depends(application)]
+bearer = HTTPBearer(auto_error=False)
 
 
-# dependency provider for vector store
-def get_vector_store(request: Request) -> VectorStoreManager:
-    return request.app.state.vector_store
+def authorize(
+    core: Core, credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]
+) -> str:
+    if credentials:
+        try:
+            return core.library.authenticate(credentials.credentials)
+        except Missing:
+            pass
+    raise HTTPException(
+        401, "Phiên đã hết hạn. Hãy mở phiên mới.", headers={"WWW-Authenticate": "Bearer"}
+    )
 
 
-# dependency provider for pipeline
-def get_pipeline(request: Request) -> PDFIngestionPipeline:
-    return request.app.state.pipeline
+Owner = Annotated[str, Depends(authorize)]

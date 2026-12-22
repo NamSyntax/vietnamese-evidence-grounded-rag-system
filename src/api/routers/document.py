@@ -1,87 +1,117 @@
 import asyncio
-import logging
-import os
+import re
 import shutil
-import tempfile
-from fastapi import APIRouter, BackgroundTasks, UploadFile, File, Form, Depends
+import uuid
+from pathlib import Path
+from typing import Literal
 
-# local imports
-from src.core.cache import set_upload_status, get_upload_status, clear_session_data
-from src.ingestion.vector_store import VectorStoreManager
-from src.ingestion.pdf_loader import PDFIngestionPipeline
-from src.api.dependencies import get_vector_store, get_pipeline
+from fastapi import APIRouter, Form, HTTPException, UploadFile, Response
+from pydantic import BaseModel
 
-logger = logging.getLogger(__name__)
+from src.api.dependencies import Core, Owner
+from src.infrastructure.library import Missing
 
-# init router
-router = APIRouter(tags=["Documents"])
+router = APIRouter(tags=["Library"])
+DEMO = Path(__file__).resolve().parents[3] / "data" / "handbook.pdf"
 
 
-async def process_and_ingest(
-    file_path: str,
-    session_id: str,
-    vector_store: VectorStoreManager,
-    pipeline: PDFIngestionPipeline,
+class DocumentInfo(BaseModel):
+    id: str
+    version: str
+    name: str
+    status: Literal["queued", "processing", "failed", "partial", "ready"]
+    pages: int
+    chunks: int
+    ocr_pages: list[int]
+    warnings: list[str]
+    error: str | None
+
+
+@router.post("/sessions", status_code=201)
+async def create_session(core: Core) -> dict[str, str]:
+    return {"token": core.library.issue(core.settings.session_ttl_hours)}
+
+
+@router.get("/documents", response_model=list[DocumentInfo])
+async def list_documents(core: Core, owner: Owner):
+    return core.library.documents(owner)
+
+
+async def queue(
+    core: Core,
+    owner: Owner,
+    name: str,
+    upload: UploadFile | None = None,
+    replace_id: str | None = None,
 ):
-    """background task to process pdf and insert to vector db"""
+    version = str(uuid.uuid4())
+    path = core.library.file(version)
     try:
-        await set_upload_status(session_id, "Đang trích xuất và phân mảnh văn bản...")
-        docs = await asyncio.to_thread(pipeline.process_pdf, file_path)
+        if upload is None:
+            await asyncio.to_thread(shutil.copyfile, DEMO, path)
+        else:
+            limit = core.settings.max_upload_mb * 1024**2
+            if upload.size is not None and upload.size > limit:
+                raise HTTPException(413, "Tệp quá lớn.")
+            header = await upload.read(5)
+            if not header.startswith(b"%PDF-"):
+                raise HTTPException(415, "Nội dung không phải là PDF.")
+            with path.open("xb") as out:
+                out.write(header)
+                while data := await upload.read(1024**2):
+                    if out.tell() + len(data) > limit:
+                        raise HTTPException(413, "Tệp quá lớn.")
+                    await asyncio.to_thread(out.write, data)
+        doc = core.library.enqueue(owner, version, name, replace_id)
+    except BaseException:
+        path.unlink(missing_ok=True)
+        raise
+    core.jobs.wake.set()
+    return next(d for d in core.library.documents(owner) if d["id"] == doc)
 
-        # handle empty pdf
-        if not docs:
-            await set_upload_status(session_id, "Lỗi: Không tìm thấy nội dung văn bản.")
-            return
 
-        await set_upload_status(session_id, "Đang phân tích ngữ nghĩa và đưa vào bộ nhớ...")
-        await vector_store.create_collection(session_id)
-        await vector_store.upsert_documents(docs, collection_name=session_id)
-
-        await set_upload_status(session_id, "Hoàn tất")
-    except Exception as e:
-        logger.error(f"Lỗi: {e}")
-        await set_upload_status(session_id, f"Lỗi hệ thống: {str(e)}")
-    finally:
-        if os.path.exists(file_path):
-            os.remove(file_path)
-
-
-@router.post("/upload")
-async def upload_document(
-    background_tasks: BackgroundTasks,
-    file: UploadFile = File(...),
-    session_id: str = Form(...),
-    vector_store: VectorStoreManager = Depends(get_vector_store),
-    pipeline: PDFIngestionPipeline = Depends(get_pipeline),
+@router.post("/documents", status_code=202, response_model=DocumentInfo)
+async def add_document(
+    core: Core, owner: Owner, file: UploadFile, replace_id: str | None = Form(None)
 ):
-    """receive file, temp save, push to background task"""
-    if not file.filename.endswith(".pdf"):
-        return {"error": "Chỉ hỗ trợ file PDF."}
-
-    # create temp file for upload
-    temp_dir = tempfile.gettempdir()
-    file_path = os.path.join(temp_dir, f"{session_id}_{file.filename}")
-
-    with open(file_path, "wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
-
-    await set_upload_status(session_id, "Đang tiếp nhận file...")
-    background_tasks.add_task(process_and_ingest, file_path, session_id, vector_store, pipeline)
-    return {"message": "Đã nhận file, bắt đầu xử lý.", "session_id": session_id}
+    name = re.split(r"[\\/]", file.filename or "")[-1].strip()
+    if not name.lower().endswith(".pdf") or len(name) > 200 or not name.isprintable():
+        raise HTTPException(415, "Chọn tệp .pdf có tên hợp lệ.")
+    return await queue(core, owner, name, file, replace_id)
 
 
-@router.get("/status/{session_id}")
-async def check_status(session_id: str):
-    """poll api to draw progress bar"""
-    status = await get_upload_status(session_id)
-    return {"status": status}
+@router.post("/demo", status_code=202, response_model=DocumentInfo)
+async def demo(core: Core, owner: Owner):
+    return await queue(core, owner, "Sổ tay nhân viên.pdf")
 
 
-@router.delete("/session/{session_id}")
-async def clear_session(
-    session_id: str, vector_store: VectorStoreManager = Depends(get_vector_store)
-):
-    """clean collection on reset/leave"""
-    await vector_store.delete_collection(session_id)
-    await clear_session_data(session_id)
-    return {"message": f"Đã dọn dẹp dữ liệu của phiên {session_id}"}
+@router.get("/documents/{doc}/pdf", response_class=Response)
+async def open_source(core: Core, owner: Owner, doc: str, version: str):
+    if core.library.snapshot(owner, [doc])[doc] != version:
+        raise Missing
+    try:
+        content = await asyncio.to_thread(core.library.file(version).read_bytes)
+    except FileNotFoundError:
+        raise Missing from None
+    if core.library.snapshot(owner, [doc])[doc] != version:
+        raise Missing
+    return Response(
+        content, media_type="application/pdf", headers={"Content-Disposition": "inline"}
+    )
+
+
+async def remove(core: Core, owner: str, doc: str | None = None) -> Response:
+    complete = await core.remove(owner, doc)
+    if not complete:
+        return Response(status_code=202, headers={"X-Cleanup": "pending"})
+    return Response(status_code=204)
+
+
+@router.delete("/documents/{doc}")
+async def remove_document(core: Core, owner: Owner, doc: str):
+    return await remove(core, owner, doc)
+
+
+@router.delete("/sessions/current")
+async def clear_session(core: Core, owner: Owner):
+    return await remove(core, owner)
