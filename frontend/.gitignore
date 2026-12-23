@@ -1,0 +1,7 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+/public/assets/pdfjs/
+test-results/
+playwright-report/
