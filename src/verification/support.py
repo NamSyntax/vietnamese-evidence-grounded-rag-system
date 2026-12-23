@@ -39,18 +39,52 @@ def relevance(question: str, evidence: str) -> float:
     return len(match) / len(terms)
 
 
+_VALUE = r"(?:\d+(?:[.,]\d+)?|một|hai|ba|bốn|năm|sáu|bảy|tám|chín|mười)"
+_DURATION = rf"\b{_VALUE}\s*(?:giây|phút|giờ|ngày|tuần|tháng|năm)\b"
+_UNIT = r"ngày|giờ|tuần|tháng|năm|giây|phút|độ(?: c)?|mb|gb|kb|km|kg|đồng|lần|người|trang"
+_QUANTITIES = re.compile(rf"\b(\d+(?:[.,]\d+)*)\s*({_UNIT})\b")
+
+
+def answer_shape(q: str, text: str) -> bool:
+    """Require evidence for the requested attribute, not just some number in a passage."""
+    if re.search(r"bao lâu|thời hạn|mất bao nhiêu thời gian", q) and not re.search(_DURATION, text):
+        return False
+    if unit := re.search(rf"(?:bao nhiêu|mấy)\s+({_UNIT})\b", q):
+        if not re.search(rf"\b{_VALUE}\s*{unit[1]}\b", text):
+            return False
+    if "nhiệt độ" in q and "bao nhiêu" in q and not re.search(r"\d+\s*(?:°|độ)", text):
+        return False
+    if "ngày nào" in q and not re.search(r"ngày\s+\d|\d{1,2}[/.-]\d{1,2}|thứ |chủ nhật", text):
+        return False
+    if "ai " in q and (actor := re.search(r"\bai (?:là người )?([\w]+)", q)):
+        if actor[1] not in {"là", "sẽ", "có", "được", "phải"} and actor[1] not in text:
+            return False
+    if re.search(r"bao nhiêu|mấy (ngày|giờ|tháng|năm)|mức phạt|thời hạn|bao lâu|tỷ lệ", q):
+        body = re.sub(r"(?im)^\s*\d+[.)]|\b(?:điều|khoản)\s+\d+", "", text)
+        if not _NUMBER.search(body) and not re.search(_DURATION, body):
+            return False
+    return True
+
+
 def sufficient(question: str, evidence: str) -> bool:
     """Demand topic overlap and an actual answer-shaped span for quantitative queries."""
     q = normalize(question)
     if relevance(q, evidence) < 0.53 or not safe_text(evidence):
         return False
-    if re.search(r"bao nhiêu|mấy (ngày|giờ|tháng|năm)|mức phạt|thời hạn|bao lâu|tỷ lệ", q):
-        body = re.sub(r"(?im)^\s*\d+[.)]|\b(?:Điều|khoản)\s+\d+", "", evidence)
-        if not _NUMBER.search(body) and not re.search(
-            r"\b(một|hai|ba|bốn|năm|sáu|bảy|tám|chín|mười)\s+(ngày|tuần|tháng|năm|giờ|lần)", body
-        ):
-            return False
-    for term in ("phạt", "lệ phí", "tiền thưởng", "lãi suất", "địa chỉ", "mật khẩu"):
+    if not answer_shape(q, normalize(evidence)):
+        return False
+    for term in (
+        "phạt",
+        "lệ phí",
+        "tiền thưởng",
+        "lãi suất",
+        "địa chỉ",
+        "mật khẩu",
+        "giao thức",
+        "định dạng",
+        "tài khoản",
+        "thời điểm",
+    ):
         if term in q and term not in normalize(evidence):
             return False
     for code in re.findall(r"\b\d+/\d{4}/[\w-]+", q):
@@ -76,6 +110,12 @@ def supported(statement: str, quote: str, source: str) -> bool:
     ):
         return False
     if Counter(_NUMBER.findall(fact)) - Counter(_NUMBER.findall(excerpt)):
+        return False
+    if Counter(_QUANTITIES.findall(fact)) - Counter(_QUANTITIES.findall(excerpt)):
+        return False
+    # A substring starting immediately after a negation can reverse the source.
+    prefix = clean(source).partition(excerpt)[0].rstrip()
+    if re.search(r"\b(không|chưa|cấm|không được|ngoại trừ|trừ khi)$", prefix):
         return False
     if bool(_NEGATION.search(fact)) != bool(_NEGATION.search(excerpt)):
         return False

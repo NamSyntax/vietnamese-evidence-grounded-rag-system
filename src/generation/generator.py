@@ -11,7 +11,15 @@ from pydantic import BaseModel, Field, ValidationError
 
 from src.core.config import Settings
 from src.domain import Chunk, Hit
-from src.verification.support import conflict, relevance, safe_text, sufficient, supported
+from src.verification.support import (
+    answer_shape,
+    conflict,
+    relevance,
+    safe_text,
+    sufficient,
+    supported,
+)
+from src.retrieval.lexical import normalize
 
 ABSTAIN = "Tôi chưa tìm thấy đủ căn cứ trong các tài liệu đã chọn để trả lời câu hỏi này."
 CLARIFY = "Bạn có thể nói rõ nội dung hoặc đối tượng cần tra cứu không?"
@@ -21,7 +29,14 @@ Tách câu trả lời thành từng ý ngắn, đúng đối tượng, thời �
 Mỗi ý có statement tiếng Việt, source là số thứ tự đoạn, quote là câu trích nguyên văn
 đủ chứng minh ý đó, gồm cả điều kiện. Không đặt ký hiệu trích dẫn trong statement.
 Nếu thiếu căn cứ, bỏ ý đó. Chọn partial nếu chỉ đủ một phần, abstained nếu thiếu toàn bộ.
-Khi dữ liệu mâu thuẫn hãy nêu từng thông tin và chọn conflict. Không suy đoán."""
+Chọn answered nếu có câu trả lời trực tiếp cho câu hỏi. Chỉ chọn partial cho câu hỏi
+gồm nhiều phần độc lập mà không đủ dữ liệu cho một phần. Chỉ chọn conflict khi hai
+nguồn nói ngược nhau về cùng một sự việc. Nguồn không liên quan thì bỏ qua.
+Ví dụ, hỏi tên con tàu, đoạn số 2 nêu "Con tàu tên là San Hô." thì trả về
+{"status":"answered","claims":[{"statement":"Con tàu tên là San Hô.","source":2,"quote":"Con tàu tên là San Hô."}]}
+Nếu đoạn chỉ nói tàu cập cảng mà không cho biết tên thì trả về
+{"status":"abstained","claims":[]}
+Không lặp câu hỏi hoặc suy đoán."""
 
 
 class Claim(BaseModel):
@@ -53,7 +68,9 @@ def response(status: str, rows: list[tuple[str, int]], context: list[Chunk]) -> 
     parts = []
     for text, number in rows:
         label = used.setdefault(number, len(used) + 1)
-        parts.append(f"{text.strip()} [{label}]")
+        # Literal references already present in PDFs must not become interactive citations.
+        display = re.sub(r"\[(\d+)\]", r"［\1］", text.strip())
+        parts.append(f"{display} [{label}]")
     if not parts:
         status = "clarify" if status == "clarify" else "abstained"
     if status == "conflict":
@@ -113,6 +130,8 @@ def verify(proposal: Proposal, context: list[Chunk], question: str) -> dict:
         if (
             supported(row.statement, row.quote, item.text)
             and relevance(question, item.heading + " " + row.quote) > 0
+            and not row.statement.rstrip().endswith("?")
+            and ("? " in question or answer_shape(normalize(question), normalize(row.quote)))
         ):
             valid.append((row.statement, row.source))
     status = str(proposal.status)

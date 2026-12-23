@@ -80,3 +80,14 @@ async def test_ollama_structured_claims_and_truncation():
     with pytest.raises(RuntimeError):
         await g.generate(QUESTION, [passage(FACT)])
     await g.close()
+
+
+def test_attribute_units_negation_and_pdf_reference_markers():
+    q = "Máy chủ giữ nhật ký bao lâu?"
+    assert extract(q, [passage("Máy chủ lưu nhật ký trên ổ 1.")])["status"] == "abstained"
+    assert not supported(FACT.replace("ngày", "tháng"), FACT, FACT)
+    assert not supported("được phép lái xe", "được phép lái xe", "Không được phép lái xe")
+    item = passage(FACT + " Xem [9].")
+    result = extract(QUESTION, [item])
+    assert "[9]" not in result["answer"] and "[9]" in result["sources"][0]["text"]
+    assert result["answer"].endswith("[1]")
