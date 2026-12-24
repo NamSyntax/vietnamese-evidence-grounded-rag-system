@@ -138,3 +138,23 @@ def test_sparse_max_and_fusion():
     assert list(fuse(channels, "rrf", 1)) == ["2"]
     assert list(fuse(channels, "weighted", 1)) == ["3"]
     assert list(fuse(channels, "rrf", 3)) == ["2", "1", "3"]
+
+
+def test_reference_coverage_requires_all_spans_and_keeps_boundaries():
+    from benchmarks.retrieval import coverage
+
+    left = "một hai ba bốn năm sáu bảy tám chín mười"
+    right = "điều kiện thứ hai áp dụng với doanh nghiệp"
+    assert coverage([left, right], [left]) == {"rank90": 0, "exact": 0, "coverage_pct": 0.0}
+    assert coverage([left, right], [right, left]) == {
+        "rank90": 2,
+        "exact": 2,
+        "coverage_pct": 100.0,
+    }
+    assert coverage([left], ["một hai ba bốn năm", "sáu bảy tám chín mười"])["coverage_pct"] == 33.3
+    assert coverage([left], ["một hai ba bốn năm sáu bảy", "bốn năm sáu bảy tám chín mười"]) == {
+        "rank90": 2,
+        "exact": 0,
+        "coverage_pct": 100.0,
+    }
+    assert coverage([right], [left] * 8 + [right])["rank90"] == 0
