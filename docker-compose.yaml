@@ -1,8 +1,49 @@
 services:
-  qdrant:
-    image: qdrant/qdrant:latest
+  app:
+    build: .
     ports:
-      - "6333:6333"
-      - "6334:6334"
+      - "127.0.0.1:${VEGRAG_PORT:-8000}:8000"
+    environment:
+      - VEGRAG_REDIS_URL
+      - VEGRAG_OCR
+      - VEGRAG_INGEST_TIMEOUT
+      - VEGRAG_SESSION_TTL_HOURS
     volumes:
-      - ./qdrant_storage:/qdrant/storage
+      - evidence:/var/lib/vegrag
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - from urllib.request import urlopen; urlopen("http://127.0.0.1:8000/api/v1/health", timeout=3).close()
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  redis:
+    profiles: [services]
+    image: docker.io/library/redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    ports:
+      - "127.0.0.1:6379:6379"
+
+  qdrant:
+    profiles: [services]
+    image: docker.io/qdrant/qdrant:v1.17.1@sha256:94728574965d17c6485dd361aa3c0818b325b9016dac5ea6afec7b4b2700865f
+    environment:
+      QDRANT__TELEMETRY_DISABLED: "true"
+    ports:
+      - "127.0.0.1:6333:6333"
+    volumes:
+      - vectors:/qdrant/storage
+
+volumes:
+  evidence:
+  vectors:

@@ -1,0 +1,17 @@
+# Allow only application code, lock files and the public fixture in the build context.
+*
+!src/
+!pyproject.toml
+!uv.lock
+!scripts/fetch_ocr.py
+!data/handbook.pdf
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/index.html
+!frontend/public/favicon.svg
+!frontend/tsconfig.json
+!frontend/vite.config.ts
+!frontend/src/
+**/__pycache__/
+**/*.pyc
+**/.env*
