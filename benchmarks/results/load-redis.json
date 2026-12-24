@@ -1,0 +1,135 @@
+{
+  "system": "Linux",
+  "machine": "x86_64",
+  "logical_cpus": 32,
+  "python": "3.12.16",
+  "dependencies": {
+    "uvicorn": "0.42.0",
+    "httpx": "0.28.1",
+    "fastapi": "0.135.2",
+    "pymupdf": "1.27.2.2",
+    "redis": "7.4.0"
+  },
+  "profile": "cpu/lexical/extractive",
+  "redis": true,
+  "demo_sha256": "c007223a8cb13079187b466f02c7a5934ef07ab0140bc733496b6491a50f2c1e",
+  "pages": 2,
+  "chunks": 8,
+  "demo_ready_ms": 120.39,
+  "phases": [
+    {
+      "concurrency": 1,
+      "ingesting": false,
+      "completed_ingestions": 0,
+      "starts_during_processing": 0,
+      "requests": 200,
+      "errors": {},
+      "successes": 200,
+      "cache_hits": 200,
+      "successful_rps": 452.62,
+      "ttft_ms": {
+        "p50": 1.89,
+        "p95": 2.44
+      },
+      "final_ms": {
+        "p50": 1.89,
+        "p95": 2.44
+      }
+    },
+    {
+      "concurrency": 2,
+      "ingesting": false,
+      "completed_ingestions": 0,
+      "starts_during_processing": 0,
+      "requests": 200,
+      "errors": {},
+      "successes": 200,
+      "cache_hits": 200,
+      "successful_rps": 555.91,
+      "ttft_ms": {
+        "p50": 3.09,
+        "p95": 4.33
+      },
+      "final_ms": {
+        "p50": 3.09,
+        "p95": 4.33
+      }
+    },
+    {
+      "concurrency": 4,
+      "ingesting": false,
+      "completed_ingestions": 0,
+      "starts_during_processing": 0,
+      "requests": 200,
+      "errors": {},
+      "successes": 200,
+      "cache_hits": 200,
+      "successful_rps": 516.65,
+      "ttft_ms": {
+        "p50": 6.24,
+        "p95": 9.69
+      },
+      "final_ms": {
+        "p50": 6.24,
+        "p95": 9.69
+      }
+    },
+    {
+      "concurrency": 1,
+      "ingesting": true,
+      "completed_ingestions": 4,
+      "starts_during_processing": 191,
+      "requests": 200,
+      "errors": {},
+      "successes": 200,
+      "cache_hits": 200,
+      "successful_rps": 404.35,
+      "ttft_ms": {
+        "p50": 1.92,
+        "p95": 3.12
+      },
+      "final_ms": {
+        "p50": 1.92,
+        "p95": 3.12
+      }
+    },
+    {
+      "concurrency": 2,
+      "ingesting": true,
+      "completed_ingestions": 3,
+      "starts_during_processing": 191,
+      "requests": 200,
+      "errors": {},
+      "successes": 200,
+      "cache_hits": 200,
+      "successful_rps": 439.54,
+      "ttft_ms": {
+        "p50": 3.63,
+        "p95": 6.11
+      },
+      "final_ms": {
+        "p50": 3.63,
+        "p95": 6.11
+      }
+    },
+    {
+      "concurrency": 4,
+      "ingesting": true,
+      "completed_ingestions": 3,
+      "starts_during_processing": 182,
+      "requests": 200,
+      "errors": {},
+      "successes": 200,
+      "cache_hits": 200,
+      "successful_rps": 478.31,
+      "ttft_ms": {
+        "p50": 7.1,
+        "p95": 16.0
+      },
+      "final_ms": {
+        "p50": 7.1,
+        "p95": 16.0
+      }
+    }
+  ]
+}
