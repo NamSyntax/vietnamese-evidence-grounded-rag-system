@@ -1,54 +1,117 @@
-name: RAG System CI
-
+name: Verify and release
 on:
   push:
-    branches: [ "master" ]
+    branches: [master, 'release/**']
+    tags: ['v*']
   pull_request:
-    branches: [ "master" ]
+    branches: [master]
+  workflow_dispatch:
 
-env:
-  # Disable heavy models flag for pytest
-  DISABLE_HEAVY_MODELS: "true"
+permissions:
+  contents: read
 
 jobs:
-  lint-and-test:
-    name: Lint, Type Check, and Test
+  backend:
     runs-on: ubuntu-latest
-    
-    # init Qdrant & Redis for Integration tests
+    timeout-minutes: 15
     services:
-      qdrant:
-        image: qdrant/qdrant:latest
-        ports:
-          - 6333:6333
       redis:
-        image: redis:latest
-        ports:
-          - 6379:6379
-
+        image: redis:8-alpine
+        ports: ['6379:6379']
+      qdrant:
+        image: qdrant/qdrant:v1.17.1
+        ports: ['6333:6333']
+    env:
+      VEGRAG_TEST_QDRANT_URL: http://127.0.0.1:6333
+      VEGRAG_TEST_REDIS_URL: redis://127.0.0.1:6379/0
+      TESSDATA_PREFIX: ${{ github.workspace }}/.var/ocr
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-
-      - name: Setup uv
-        uses: astral-sh/setup-uv@v5
-        with:
-          enable-cache: true
-          cache-dependency-glob: "uv.lock"
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: python -m pip install uv==0.14.0
+      - run: uv sync --locked --extra vector --extra cache
+      - run: .venv/bin/ruff check src tests scripts benchmarks main.py
+      - run: .venv/bin/ruff format --check src tests scripts benchmarks main.py
+      - run: .venv/bin/mypy src main.py
+      - run: .venv/bin/python scripts/fetch_ocr.py "$TESSDATA_PREFIX"
+      - run: .venv/bin/python -m pytest -q
 
-      - name: Install dependencies
-        run: uv sync --all-extras --dev
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: python -m pip install uv==0.14.0 && uv sync --locked --no-dev
+      - working-directory: frontend
+        run: |
+          npm ci
+          npm test
+          npm run build
+          npx playwright install --with-deps chromium
+      - name: Test the production web build on a real server
+        run: |
+          .venv/bin/python main.py doctor
+          .venv/bin/python main.py serve &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --fail --retry 15 --retry-connrefused http://127.0.0.1:8000/api/v1/health
+          .venv/bin/python main.py ask 'Mỗi năm nhân viên được nghỉ phép bao nhiêu ngày?' | grep '12 ngày'
+          cd frontend && npm run test:e2e
+      - name: Bundle source and the tested web build
+        run: |
+          git archive -o /tmp/source.tar HEAD
+          tar -rf /tmp/source.tar frontend/dist
+          gzip -n -c /tmp/source.tar > vietrag.tar.gz
+          sha256sum vietrag.tar.gz > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vietrag
+          path: |
+            vietrag.tar.gz
+            SHA256SUMS
+          retention-days: 7
 
-      - name: Check Formatting (Ruff)
-        run: uv run ruff format --check .
-
-      - name: Lint Code (Ruff)
-        run: uv run ruff check .
-        
-      - name: Run Tests (Pytest)
-        run: uv run pytest tests/ -v
+  publish:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: [backend, browser]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: vietrag
+      - name: Publish the verified tag and installation bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$GITHUB_REF_NAME" = "v$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml","rb"))["project"]["version"])')"
+          sha256sum --check SHA256SUMS
+          notes="docs/releases/$GITHUB_REF_NAME.md"
+          gzip -dc vietrag.tar.gz > "$RUNNER_TEMP/bundle.tar"
+          head=$(git rev-parse HEAD)
+          test "$(git get-tar-commit-id < "$RUNNER_TEMP/bundle.tar")" = "$head"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)" = "$head"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            # Refuse to replace a published archive unless its exact digest was approved in the notes.
+            gh release download "$GITHUB_REF_NAME" --pattern vietrag.tar.gz --dir previous
+            prior=$(sha256sum previous/vietrag.tar.gz | cut -d' ' -f1)
+            grep -Fxq "Previous archive SHA-256 · \`$prior\`" "$notes"
+            gh release upload "$GITHUB_REF_NAME" vietrag.tar.gz SHA256SUMS --clobber
+            gh release edit "$GITHUB_REF_NAME" --notes-file "$notes"
+          else
+            gh release create "$GITHUB_REF_NAME" vietrag.tar.gz SHA256SUMS \
+              --verify-tag --title "Vietnamese Evidence-Grounded RAG System $GITHUB_REF_NAME" \
+              --notes-file "$notes"
+          fi
