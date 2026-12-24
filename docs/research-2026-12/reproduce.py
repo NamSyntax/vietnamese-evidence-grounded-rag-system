@@ -13,9 +13,6 @@ from urllib.request import urlopen
 import duckdb
 import pymupdf
 
-from src.ingestion.pdf_loader import PDFIngestionPipeline
-from src.utils.nlp_utils import clean_vietnamese_text
-
 HF = "https://huggingface.co/datasets/NamSyntax/Vietnamese-Legal-QA-RAG/resolve/c07a3f1f812738bcf40b7ad4d709be9d174b19f6/data/"
 GOV = "https://datafiles.chinhphu.vn/cpp/files/vbpq/"
 CB = "https://congbaocdn.chinhphu.vn/CongBaoCP/VanBan/2020/"
@@ -92,6 +89,10 @@ def deheader(text):
 
 
 def load(root):
+    # These two modules belong to the April snapshot, not the v1 benchmark runner.
+    from src.ingestion.pdf_loader import PDFIngestionPipeline
+    from src.utils.nlp_utils import clean_vietnamese_text
+
     pipeline = PDFIngestionPipeline()
     joined = []
     parts, pages, orig, cleaned, articles, prefixes = [], [], [], [], [], []

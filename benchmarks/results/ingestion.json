@@ -1,0 +1,74 @@
+[
+  {
+    "input": "72.signed.pdf",
+    "pages": 134,
+    "pages_with_evidence": 134,
+    "ocr_pages": 134,
+    "passages": 806,
+    "max_chars": 1021,
+    "warnings": [],
+    "seconds": 237.14
+  },
+  {
+    "input": "59.signed.pdf",
+    "pages": 70,
+    "pages_with_evidence": 70,
+    "ocr_pages": 70,
+    "passages": 522,
+    "max_chars": 948,
+    "warnings": [],
+    "seconds": 131.04
+  },
+  {
+    "input": "59tiep.pdf",
+    "pages": 71,
+    "pages_with_evidence": 71,
+    "ocr_pages": 71,
+    "passages": 432,
+    "max_chars": 1017,
+    "warnings": [],
+    "seconds": 134.7
+  },
+  {
+    "input": "31830-1-2020713-71459-2020-qh14.pdf",
+    "pages": 94,
+    "pages_with_evidence": 94,
+    "ocr_pages": 1,
+    "passages": 590,
+    "max_chars": 946,
+    "warnings": [],
+    "seconds": 0.69
+  },
+  {
+    "input": "31833-1-2020715-71659-2020-qh14.pdf",
+    "pages": 74,
+    "pages_with_evidence": 74,
+    "ocr_pages": 0,
+    "passages": 399,
+    "max_chars": 965,
+    "warnings": [],
+    "seconds": 0.28
+  },
+  {
+    "input": "33751-1-20201185-118672-2020-qh14.pdf",
+    "pages": 94,
+    "pages_with_evidence": 94,
+    "ocr_pages": 1,
+    "passages": 538,
+    "max_chars": 924,
+    "warnings": [
+      "Trang 24 có bảng gộp ô, cần đối chiếu PDF gốc."
+    ],
+    "seconds": 0.95
+  },
+  {
+    "input": "33754-1-20201187-118872-2020-qh14.pdf",
+    "pages": 70,
+    "pages_with_evidence": 70,
+    "ocr_pages": 0,
+    "passages": 420,
+    "max_chars": 936,
+    "warnings": [],
+    "seconds": 0.61
+  }
+]
