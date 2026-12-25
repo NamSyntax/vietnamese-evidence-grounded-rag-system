@@ -158,6 +158,7 @@ export default function Conversation({
   openLibrary,
 }: ConversationProps) {
   const [query, setQuery] = useState('')
+  const previousDocs = useRef(state.docs)
   const area = useRef<HTMLTextAreaElement>(null)
   const scroll = useRef<HTMLDivElement>(null)
   const history = useRef<HTMLDialogElement>(null)
@@ -168,6 +169,15 @@ export default function Conversation({
   const demo = scope.some((doc) => /sổ tay nhân viên|so[-_ ]tay[-_ ]nhan[-_ ]vien|demo/iu.test(doc.name))
   const canAsk = !disabled && scope.length > 0
   const scopeText = scope.length === 1 ? scope[0].name : scope.length + ' tài liệu'
+
+  // An unsent follow-up can contain text from a retired document.
+  useEffect(() => {
+    const retired = previousDocs.current.some(
+      (prev) => !state.docs.some((doc) => doc.id === prev.id && doc.version === prev.version),
+    )
+    if (retired) setQuery('')
+    previousDocs.current = state.docs
+  }, [state.docs])
 
   useEffect(() => {
     if (scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight
@@ -313,6 +323,8 @@ export default function Conversation({
             ref={area}
             rows={1}
             aria-label="Câu hỏi"
+            autoComplete="off"
+            spellCheck={false}
             placeholder={turns.length ? 'Hỏi thêm về tài liệu…' : 'Đặt câu hỏi về tài liệu…'}
             value={query}
             maxLength={1500}
