@@ -3,6 +3,8 @@
 import argparse
 import hashlib
 import tempfile
+import time
+from urllib.error import URLError
 from pathlib import Path
 from urllib.request import urlopen
 
@@ -20,15 +22,25 @@ PACKS = {
 
 def fetch(directory: Path, model: str) -> Path:
     revision, digest = PACKS[model]
-    url = f"https://raw.githubusercontent.com/tesseract-ocr/tessdata_{model}/{revision}/vie.traineddata"
+    urls = (
+        f"https://raw.githubusercontent.com/tesseract-ocr/tessdata_{model}/{revision}/vie.traineddata",
+        f"https://cdn.jsdelivr.net/gh/tesseract-ocr/tessdata_{model}@{revision}/vie.traineddata",
+    )
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / "vie.traineddata"
     if path.exists():
         if hashlib.sha256(path.read_bytes()).hexdigest() == digest:
             return path
         raise SystemExit(f"Refusing to replace a different OCR model in {directory}")
-    with urlopen(url, timeout=60) as response:
-        data = response.read(32 * 1024 * 1024)
+    for attempt in range(5):
+        try:
+            with urlopen(urls[attempt % len(urls)], timeout=60) as response:
+                data = response.read(32 * 1024 * 1024)
+            break
+        except (URLError, TimeoutError) as exc:
+            if attempt == 4:
+                raise SystemExit("Unable to download Vietnamese OCR data") from exc
+            time.sleep(2**attempt)
     if hashlib.sha256(data).hexdigest() != digest:
         raise SystemExit("Unexpected SHA-256 for the downloaded OCR model")
     with tempfile.TemporaryDirectory(dir=directory) as tmp:
