@@ -48,8 +48,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 if request.url.path == "/api/v1/documents"
                 else 256 * 1024
             )
+            if request.method == "POST" and request.url.path.rstrip("/") in (
+                "/api/v1/documents",
+                "/api/v1/ask",
+            ):
+                if (
+                    "content-length" not in request.headers
+                    or "transfer-encoding" in request.headers
+                ):
+                    return JSONResponse({"detail": "Cần khai báo kích thước yêu cầu."}, 411)
             length = request.headers.get("content-length", "0")
-            if not length.isdigit() or int(length) > max_size:
+            if len(length) > 12 or not length.isdecimal() or int(length) > max_size:
                 return JSONResponse({"detail": "Yêu cầu quá lớn."}, 413)
         result = await call_next(request)
         result.headers["X-Content-Type-Options"] = "nosniff"

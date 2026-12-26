@@ -97,3 +97,11 @@ def test_bad_pdf_and_input_limits(http):
         http.post(ROOT + "/ask", headers=h, json={"query": " ", "document_ids": ["x"]}).status_code
         == 422
     )
+
+
+def test_require_known_body_size_before_spooling(http):
+    auth = issue(http)
+    r = http.post(ROOT + "/documents", headers=auth, content=iter([b"abc"]))
+    assert r.status_code == 411
+    r = http.post(ROOT + "/ask", headers={**auth, "Content-Length": "1000000"}, content=b"{}")
+    assert r.status_code == 413
