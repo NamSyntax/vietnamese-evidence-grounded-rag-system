@@ -91,3 +91,12 @@ def test_attribute_units_negation_and_pdf_reference_markers():
     result = extract(QUESTION, [item])
     assert "[9]" not in result["answer"] and "[9]" in result["sources"][0]["text"]
     assert result["answer"].endswith("[1]")
+
+
+def test_do_not_use_a_duration_from_an_unrelated_sentence():
+    paragraph = passage(
+        "Lịch cấp lại thẻ thành viên được niêm yết tại quầy. Vé tham quan có hạn 2 ngày."
+    )
+    assert (
+        extract("Thời hạn cấp lại thẻ thành viên là bao lâu?", [paragraph])["status"] == "abstained"
+    )

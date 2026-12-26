@@ -66,12 +66,15 @@ def answer_shape(q: str, text: str) -> bool:
     return True
 
 
-def sufficient(question: str, evidence: str) -> bool:
+def sufficient(question: str, evidence: str, *, overlap: float | None = None) -> bool:
     """Demand topic overlap and an actual answer-shaped span for quantitative queries."""
     q = normalize(question)
-    if relevance(q, evidence) < 0.53 or not safe_text(evidence):
+    if overlap is None:
+        overlap = relevance(q, evidence)
+    if overlap < 0.53 or not safe_text(evidence):
         return False
-    if not answer_shape(q, normalize(evidence)):
+    evidence = normalize(evidence)
+    if not answer_shape(q, evidence):
         return False
     for term in (
         "phạt",
@@ -85,10 +88,10 @@ def sufficient(question: str, evidence: str) -> bool:
         "tài khoản",
         "thời điểm",
     ):
-        if term in q and term not in normalize(evidence):
+        if term in q and term not in evidence:
             return False
     for code in re.findall(r"\b\d+/\d{4}/[\w-]+", q):
-        if code not in normalize(evidence):
+        if code not in evidence:
             return False
     return True
 

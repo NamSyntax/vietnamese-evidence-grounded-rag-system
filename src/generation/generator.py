@@ -87,6 +87,24 @@ def response(status: str, rows: list[tuple[str, int]], context: list[Chunk]) -> 
     }
 
 
+def sentence_support(question: str, chunk: Chunk) -> float:
+    """Do not combine an unrelated number with keywords in another sentence.
+
+    Keep the passage intact for display. Legal lists often use semicolons and
+    need their introductory clause, so those do not terminate a sentence.
+    """
+    segments = re.split(r"(?<!\d)[.!?]\s+(?=[^\W\d_])", chunk.text)
+    best = 0.0
+    for text in segments:
+        if not text.strip():
+            continue
+        body = chunk.heading + "\n" + text
+        score = relevance(question, body)
+        if score >= 0.70 and score > best and sufficient(question, body, overlap=score):
+            best = score
+    return best
+
+
 def extract(question: str, context: list[Chunk]) -> dict:
     """Local fallback returns verbatim passages. Never ask another service to paraphrase them."""
     parts = [
@@ -101,9 +119,8 @@ def extract(question: str, context: list[Chunk]) -> dict:
     for part in parts[:4]:
         matches = []
         for n, c in enumerate(context, 1):
-            full = f"{c.heading}\n{c.text}"
-            if sufficient(part, full):
-                matches.append((relevance(part, full), n))
+            if score := sentence_support(part, c):
+                matches.append((score, n))
         if not matches:
             missing = True
             continue
