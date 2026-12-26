@@ -1,0 +1,716 @@
+{
+ "ingest_s": 2.645,
+ "cold": {
+  "case": 0,
+  "elapsed_ms": 4401.86,
+  "status": "answered",
+  "matched": true,
+  "trace": {
+   "mode": "hybrid",
+   "generator": "ollama",
+   "cache_hit": false,
+   "retrieved": 8,
+   "extra": 0,
+   "candidates": {
+    "lexical": 8,
+    "dense": 8,
+    "sparse": 8,
+    "fused": 8,
+    "reranked": 8,
+    "selected": 8
+   },
+   "packed": 8,
+   "retrieval_ms": 635.3,
+   "prompt_tokens": 865,
+   "output_tokens": 54,
+   "tokens_per_second": 45.6,
+   "total_ms": 4398.23
+  }
+ },
+ "phases": [
+  {
+   "concurrency": 1,
+   "n": 8,
+   "matches": 6,
+   "p50": 1471.2600000000002,
+   "p95": 1923.98,
+   "requests": [
+    {
+     "case": 0,
+     "elapsed_ms": 1228.46,
+     "status": "answered",
+     "matched": true,
+     "trace": {
+      "mode": "hybrid",
+      "generator": "ollama",
+      "cache_hit": false,
+      "retrieved": 8,
+      "extra": 0,
+      "candidates": {
+       "lexical": 8,
+       "dense": 8,
+       "sparse": 8,
+       "fused": 8,
+       "reranked": 8,
+       "selected": 8
+      },
+      "packed": 8,
+      "retrieval_ms": 25.19,
+      "prompt_tokens": 865,
+      "output_tokens": 54,
+      "tokens_per_second": 46.27,
+      "total_ms": 1225.31
+     }
+    },
+    {
+     "case": 1,
+     "elapsed_ms": 1923.98,
+     "status": "abstained",
+     "matched": false,
+     "trace": {
+      "mode": "hybrid",
+      "generator": "ollama",
+      "cache_hit": false,
+      "retrieved": 8,
+      "extra": 0,
+      "candidates": {
+       "lexical": 8,
+       "dense": 8,
+       "sparse": 8,
+       "fused": 8,
+       "reranked": 8,
+       "selected": 8
+      },
+      "packed": 8,
+      "retrieval_ms": 28.61,
+      "prompt_tokens": 865,
+      "output_tokens": 78,
+      "tokens_per_second": 47.06,
+      "total_ms": 1921.05
+     }
+    },
+    {
+     "case": 2,
+     "elapsed_ms": 1721.81,
+     "status": "answered",
+     "matched": true,
+     "trace": {
+      "mode": "hybrid",
+      "generator": "ollama",
+      "cache_hit": false,
+      "retrieved": 8,
+      "extra": 0,
+      "candidates": {
+       "lexical": 8,
+       "dense": 8,
+       "sparse": 8,
+       "fused": 8,
+       "reranked": 8,
+       "selected": 8
+      },
+      "packed": 8,
+      "retrieval_ms": 25.5,
+      "prompt_tokens": 870,
+      "output_tokens": 67,
+      "tokens_per_second": 46.17,
+      "total_ms": 1718.74
+     }
+    },
+    {
+     "case": 3,
+     "elapsed_ms": 482.17,
+     "status": "abstained",
+     "matched": true,
+     "trace": {
+      "mode": "hybrid",
+      "generator": "ollama",
+      "cache_hit": false,
+      "retrieved": 8,
+      "extra": 0,
+      "candidates": {
+       "lexical": 2,
+       "dense": 8,
+       "sparse": 1,
+       "fused": 8,
+       "reranked": 8,
+       "selected": 8
+      },
+      "packed": 8,
+      "retrieval_ms": 23.63,
+      "prompt_tokens": 861,
+      "output_tokens": 11,
+      "tokens_per_second": 49.67,
+      "total_ms": 479.03
+     }
+    },
+    {
+     "case": 0,
+     "elapsed_ms": 1430.14,
+     "status": "answered",
+     "matched": true,
+     "trace": {
+      "mode": "hybrid",
+      "generator": "ollama",
+      "cache_hit": false,
+      "retrieved": 8,
+      "extra": 0,
+      "candidates": {
+       "lexical": 8,
+       "dense": 8,
+       "sparse": 8,
+       "fused": 8,
+       "reranked": 8,
+       "selected": 8
+      },
+      "packed": 8,
+      "retrieval_ms": 27.79,
+      "prompt_tokens": 865,
+      "output_tokens": 54,
+      "tokens_per_second": 46.37,
+      "total_ms": 1426.97
+     }
+    },
+    {
+     "case": 1,
+     "elapsed_ms": 1760.28,
+     "status": "abstained",
+     "matched": false,
+     "trace": {
+      "mode": "hybrid",
+      "generator": "ollama",
+      "cache_hit": false,
+      "retrieved": 8,
+      "extra": 0,
+      "candidates": {
+       "lexical": 8,
+       "dense": 8,
+       "sparse": 8,
+       "fused": 8,
+       "reranked": 8,
+       "selected": 8
+      },
+      "packed": 8,
+      "retrieval_ms": 25.15,
+      "prompt_tokens": 865,
+      "output_tokens": 78,
+      "tokens_per_second": 46.42,
+      "total_ms": 1757.11
+     }
+    },
+    {
+     "case": 2,
+     "elapsed_ms": 1512.38,
+     "status": "answered",
+     "matched": true,
+     "trace": {
+      "mode": "hybrid",
+      "generator": "ollama",
+      "cache_hit": false,
+      "retrieved": 8,
+      "extra": 0,
+      "candidates": {
+       "lexical": 8,
+       "dense": 8,
+       "sparse": 8,
+       "fused": 8,
+       "reranked": 8,
+       "selected": 8
+      },
+      "packed": 8,
+      "retrieval_ms": 25.79,
+      "prompt_tokens": 870,
+      "output_tokens": 67,
+      "tokens_per_second": 46.68,
+      "total_ms": 1509.31
+     }
+    },
+    {
+     "case": 3,
+     "elapsed_ms": 296.97,
+     "status": "abstained",
+     "matched": true,
+     "trace": {
+      "mode": "hybrid",
+      "generator": "ollama",
+      "cache_hit": false,
+      "retrieved": 8,
+      "extra": 0,
+      "candidates": {
+       "lexical": 2,
+       "dense": 8,
+       "sparse": 1,
+       "fused": 8,
+       "reranked": 8,
+       "selected": 8
+      },
+      "packed": 8,
+      "retrieval_ms": 24.26,
+      "prompt_tokens": 861,
+      "output_tokens": 11,
+      "tokens_per_second": 49.86,
+      "total_ms": 293.81
+     }
+    }
+   ]
+  },
+  {
+   "concurrency": 2,
+   "n": 8,
+   "matches": 6,
+   "p50": 2420.21,
+   "p95": 3358.27,
+   "requests": [
+    {
+     "case": 0,
+     "elapsed_ms": 1225.15,
+     "status": "answered",
+     "matched": true,
+     "trace": {
+      "mode": "hybrid",
+      "generator": "ollama",
+      "cache_hit": false,
+      "retrieved": 8,
+      "extra": 0,
+      "candidates": {
+       "lexical": 8,
+       "dense": 8,
+       "sparse": 8,
+       "fused": 8,
+       "reranked": 8,
+       "selected": 8
+      },
+      "packed": 8,
+      "retrieval_ms": 32.95,
+      "prompt_tokens": 865,
+      "output_tokens": 54,
+      "tokens_per_second": 47.38,
+      "total_ms": 1220.42
+     }
+    },
+    {
+     "case": 1,
+     "elapsed_ms": 3059.65,
+     "status": "abstained",
+     "matched": false,
+     "trace": {
+      "mode": "hybrid",
+      "generator": "ollama",
+      "cache_hit": false,
+      "retrieved": 8,
+      "extra": 0,
+      "candidates": {
+       "lexical": 8,
+       "dense": 8,
+       "sparse": 8,
+       "fused": 8,
+       "reranked": 8,
+       "selected": 8
+      },
+      "packed": 8,
+      "retrieval_ms": 44.02,
+      "prompt_tokens": 865,
+      "output_tokens": 78,
+      "tokens_per_second": 43.74,
+      "total_ms": 3054.12
+     }
+    },
+    {
+     "case": 2,
+     "elapsed_ms": 3355.37,
+     "status": "answered",
+     "matched": true,
+     "trace": {
+      "mode": "hybrid",
+      "generator": "ollama",
+      "cache_hit": false,
+      "retrieved": 8,
+      "extra": 0,
+      "candidates": {
+       "lexical": 8,
+       "dense": 8,
+       "sparse": 8,
+       "fused": 8,
+       "reranked": 8,
+       "selected": 8
+      },
+      "packed": 8,
+      "retrieval_ms": 35.39,
+      "prompt_tokens": 870,
+      "output_tokens": 67,
+      "tokens_per_second": 45.82,
+      "total_ms": 3351.54
+     }
+    },
+    {
+     "case": 3,
+     "elapsed_ms": 1780.77,
+     "status": "abstained",
+     "matched": true,
+     "trace": {
+      "mode": "hybrid",
+      "generator": "ollama",
+      "cache_hit": false,
+      "retrieved": 8,
+      "extra": 0,
+      "candidates": {
+       "lexical": 2,
+       "dense": 8,
+       "sparse": 1,
+       "fused": 8,
+       "reranked": 8,
+       "selected": 8
+      },
+      "packed": 8,
+      "retrieval_ms": 42.49,
+      "prompt_tokens": 861,
+      "output_tokens": 11,
+      "tokens_per_second": 51.4,
+      "total_ms": 1776.65
+     }
+    },
+    {
+     "case": 0,
+     "elapsed_ms": 1470.89,
+     "status": "answered",
+     "matched": true,
+     "trace": {
+      "mode": "hybrid",
+      "generator": "ollama",
+      "cache_hit": false,
+      "retrieved": 8,
+      "extra": 0,
+      "candidates": {
+       "lexical": 8,
+       "dense": 8,
+       "sparse": 8,
+       "fused": 8,
+       "reranked": 8,
+       "selected": 8
+      },
+      "packed": 8,
+      "retrieval_ms": 33.83,
+      "prompt_tokens": 865,
+      "output_tokens": 54,
+      "tokens_per_second": 46.57,
+      "total_ms": 1466.3
+     }
+    },
+    {
+     "case": 1,
+     "elapsed_ms": 3065.99,
+     "status": "abstained",
+     "matched": false,
+     "trace": {
+      "mode": "hybrid",
+      "generator": "ollama",
+      "cache_hit": false,
+      "retrieved": 8,
+      "extra": 0,
+      "candidates": {
+       "lexical": 8,
+       "dense": 8,
+       "sparse": 8,
+       "fused": 8,
+       "reranked": 8,
+       "selected": 8
+      },
+      "packed": 8,
+      "retrieval_ms": 37.99,
+      "prompt_tokens": 865,
+      "output_tokens": 78,
+      "tokens_per_second": 43.53,
+      "total_ms": 3062.21
+     }
+    },
+    {
+     "case": 2,
+     "elapsed_ms": 3358.27,
+     "status": "answered",
+     "matched": true,
+     "trace": {
+      "mode": "hybrid",
+      "generator": "ollama",
+      "cache_hit": false,
+      "retrieved": 8,
+      "extra": 0,
+      "candidates": {
+       "lexical": 8,
+       "dense": 8,
+       "sparse": 8,
+       "fused": 8,
+       "reranked": 8,
+       "selected": 8
+      },
+      "packed": 8,
+      "retrieval_ms": 40.3,
+      "prompt_tokens": 870,
+      "output_tokens": 67,
+      "tokens_per_second": 46.04,
+      "total_ms": 3354.42
+     }
+    },
+    {
+     "case": 3,
+     "elapsed_ms": 1771.29,
+     "status": "abstained",
+     "matched": true,
+     "trace": {
+      "mode": "hybrid",
+      "generator": "ollama",
+      "cache_hit": false,
+      "retrieved": 8,
+      "extra": 0,
+      "candidates": {
+       "lexical": 2,
+       "dense": 8,
+       "sparse": 1,
+       "fused": 8,
+       "reranked": 8,
+       "selected": 8
+      },
+      "packed": 8,
+      "retrieval_ms": 35.56,
+      "prompt_tokens": 861,
+      "output_tokens": 11,
+      "tokens_per_second": 49.67,
+      "total_ms": 1767.75
+     }
+    }
+   ]
+  },
+  {
+   "concurrency": 4,
+   "n": 8,
+   "matches": 6,
+   "p50": 4672.344999999999,
+   "p95": 6101.55,
+   "requests": [
+    {
+     "case": 0,
+     "elapsed_ms": 1253.72,
+     "status": "answered",
+     "matched": true,
+     "trace": {
+      "mode": "hybrid",
+      "generator": "ollama",
+      "cache_hit": false,
+      "retrieved": 8,
+      "extra": 0,
+      "candidates": {
+       "lexical": 8,
+       "dense": 8,
+       "sparse": 8,
+       "fused": 8,
+       "reranked": 8,
+       "selected": 8
+      },
+      "packed": 8,
+      "retrieval_ms": 47.17,
+      "prompt_tokens": 865,
+      "output_tokens": 54,
+      "tokens_per_second": 46.94,
+      "total_ms": 1245.27
+     }
+    },
+    {
+     "case": 1,
+     "elapsed_ms": 4729.37,
+     "status": "abstained",
+     "matched": false,
+     "trace": {
+      "mode": "hybrid",
+      "generator": "ollama",
+      "cache_hit": false,
+      "retrieved": 8,
+      "extra": 0,
+      "candidates": {
+       "lexical": 8,
+       "dense": 8,
+       "sparse": 8,
+       "fused": 8,
+       "reranked": 8,
+       "selected": 8
+      },
+      "packed": 8,
+      "retrieval_ms": 86.39,
+      "prompt_tokens": 865,
+      "output_tokens": 78,
+      "tokens_per_second": 46.94,
+      "total_ms": 4721.04
+     }
+    },
+    {
+     "case": 2,
+     "elapsed_ms": 2749.41,
+     "status": "answered",
+     "matched": true,
+     "trace": {
+      "mode": "hybrid",
+      "generator": "ollama",
+      "cache_hit": false,
+      "retrieved": 8,
+      "extra": 0,
+      "candidates": {
+       "lexical": 8,
+       "dense": 8,
+       "sparse": 8,
+       "fused": 8,
+       "reranked": 8,
+       "selected": 8
+      },
+      "packed": 8,
+      "retrieval_ms": 60.14,
+      "prompt_tokens": 870,
+      "output_tokens": 67,
+      "tokens_per_second": 46.47,
+      "total_ms": 2742.7
+     }
+    },
+    {
+     "case": 3,
+     "elapsed_ms": 3017.49,
+     "status": "abstained",
+     "matched": true,
+     "trace": {
+      "mode": "hybrid",
+      "generator": "ollama",
+      "cache_hit": false,
+      "retrieved": 8,
+      "extra": 0,
+      "candidates": {
+       "lexical": 2,
+       "dense": 8,
+       "sparse": 1,
+       "fused": 8,
+       "reranked": 8,
+       "selected": 8
+      },
+      "packed": 8,
+      "retrieval_ms": 69.57,
+      "prompt_tokens": 861,
+      "output_tokens": 11,
+      "tokens_per_second": 49.38,
+      "total_ms": 3011.57
+     }
+    },
+    {
+     "case": 0,
+     "elapsed_ms": 4684.7,
+     "status": "answered",
+     "matched": true,
+     "trace": {
+      "mode": "hybrid",
+      "generator": "ollama",
+      "cache_hit": false,
+      "retrieved": 8,
+      "extra": 0,
+      "candidates": {
+       "lexical": 8,
+       "dense": 8,
+       "sparse": 8,
+       "fused": 8,
+       "reranked": 8,
+       "selected": 8
+      },
+      "packed": 8,
+      "retrieval_ms": 34.56,
+      "prompt_tokens": 865,
+      "output_tokens": 54,
+      "tokens_per_second": 46.63,
+      "total_ms": 4680.6
+     }
+    },
+    {
+     "case": 1,
+     "elapsed_ms": 4892.32,
+     "status": "abstained",
+     "matched": false,
+     "trace": {
+      "mode": "hybrid",
+      "generator": "ollama",
+      "cache_hit": false,
+      "retrieved": 8,
+      "extra": 0,
+      "candidates": {
+       "lexical": 8,
+       "dense": 8,
+       "sparse": 8,
+       "fused": 8,
+       "reranked": 8,
+       "selected": 8
+      },
+      "packed": 8,
+      "retrieval_ms": 34.96,
+      "prompt_tokens": 865,
+      "output_tokens": 78,
+      "tokens_per_second": 47.19,
+      "total_ms": 4888.25
+     }
+    },
+    {
+     "case": 2,
+     "elapsed_ms": 6101.55,
+     "status": "answered",
+     "matched": true,
+     "trace": {
+      "mode": "hybrid",
+      "generator": "ollama",
+      "cache_hit": false,
+      "retrieved": 8,
+      "extra": 0,
+      "candidates": {
+       "lexical": 8,
+       "dense": 8,
+       "sparse": 8,
+       "fused": 8,
+       "reranked": 8,
+       "selected": 8
+      },
+      "packed": 8,
+      "retrieval_ms": 35.49,
+      "prompt_tokens": 870,
+      "output_tokens": 67,
+      "tokens_per_second": 46.8,
+      "total_ms": 6097.61
+     }
+    },
+    {
+     "case": 3,
+     "elapsed_ms": 4659.99,
+     "status": "abstained",
+     "matched": true,
+     "trace": {
+      "mode": "hybrid",
+      "generator": "ollama",
+      "cache_hit": false,
+      "retrieved": 8,
+      "extra": 0,
+      "candidates": {
+       "lexical": 2,
+       "dense": 8,
+       "sparse": 1,
+       "fused": 8,
+       "reranked": 8,
+       "selected": 8
+      },
+      "packed": 8,
+      "retrieval_ms": 37.63,
+      "prompt_tokens": 861,
+      "output_tokens": 11,
+      "tokens_per_second": 50.28,
+      "total_ms": 4656.68
+     }
+    }
+   ]
+  }
+ ],
+ "profile": {
+  "mode": "hybrid",
+  "device": "cuda",
+  "rerank": true,
+  "generator": "ollama",
+  "model": "qwen2.5:7b-instruct",
+  "context_tokens": 4096
+ },
+ "tokenizer": "Qwen2.5-7B-Instruct"
+}
