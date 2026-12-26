@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 
 
 async def parse(path: Path, settings: Settings) -> Extraction:
-    with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
+    with tempfile.TemporaryDirectory(dir=path.parent, prefix=".vegrag-parse-") as tmp:
         target = Path(tmp) / "parsed.json"
         proc = await asyncio.create_subprocess_exec(
             sys.executable,
@@ -79,6 +79,7 @@ class Jobs:
         self.engine = engine
         self.cache = cache
         self.wake = asyncio.Event()
+        self.parsers: dict[str, asyncio.Task[Extraction]] = {}
         # Prevent publishing a stale index after the corresponding delete has completed.
         self.lock = asyncio.Lock()
         self.profile = (
@@ -93,7 +94,18 @@ class Jobs:
         try:
             if job.attempts > 3:
                 raise ValueError("Tác vụ bị gián đoạn nhiều lần. Hãy tải lại tệp.")
-            extracted = await parse(self.library.file(job.version), self.settings)
+            parser = asyncio.create_task(parse(self.library.file(job.version), self.settings))
+            self.parsers[job.version] = parser
+            try:
+                extracted = await parser
+            except asyncio.CancelledError:
+                # Revoking one upload must not stop the worker. Server shutdown still propagates.
+                current = asyncio.current_task()
+                if current is not None and current.cancelling():
+                    raise
+                return
+            finally:
+                del self.parsers[job.version]
             chunks = to_chunks(job, extracted)
             async with self.lock:
                 if not any(
@@ -113,6 +125,13 @@ class Jobs:
                 "Lập chỉ mục thất bại. Hãy kiểm tra dịch vụ và thử lại.",
                 retry=job.attempts < 2,
             )
+
+    async def cancel(self, versions: set[str]) -> None:
+        tasks = [task for version, task in self.parsers.items() if version in versions]
+        for task in tasks:
+            task.cancel()
+        if tasks:
+            await asyncio.gather(*tasks, return_exceptions=True)
 
     async def collect(self) -> None:
         async with self.lock:

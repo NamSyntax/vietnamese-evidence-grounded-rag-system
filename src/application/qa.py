@@ -39,7 +39,8 @@ def resolve(item: Question) -> str | None:
     if len(tokens(text)) < 2 or pronoun:
         for turn in reversed(item.history):
             if turn.role == "user" and safe_text(turn.content):
-                return f"{turn.content[:300]} — {text}"
+                topic = turn.content[:300].rstrip(" ?!.")
+                return f"{text.rstrip(' ?')} (ngữ cảnh: {topic})"
         if pronoun or not tokens(text):
             return None
     return text
@@ -72,6 +73,10 @@ class Application:
 
     async def remove(self, owner: str, doc: str | None = None) -> bool:
         versions = set(self.library.revoke(owner, doc))
+        await self.jobs.cancel(versions)
+        if self.jobs.lock.locked():
+            self.jobs.wake.set()
+            return not versions
         await self.jobs.collect()
         return not any(v in versions for _, v, _ in self.library.pending())
 
@@ -128,10 +133,11 @@ class Application:
             trace["packed"] = len(context)
             trace["retrieval_ms"] = round((time.perf_counter() - start) * 1000, 2)
             yield {"type": "progress", "data": "Đang kiểm tra câu trả lời với tài liệu…"}
-            result = await self.generator.generate(query, context)
+            check()
+            result = await self.generator.generate(query, context, before_send=check, trace=trace)
             trace["total_ms"] = round((time.perf_counter() - start) * 1000, 2)
             check()
-            if use_cache and self.cache.client:
+            if use_cache and self.cache.client and not self.jobs.lock.locked():
                 async with self.jobs.lock:
                     check()
                     await self.cache.set(key, result)

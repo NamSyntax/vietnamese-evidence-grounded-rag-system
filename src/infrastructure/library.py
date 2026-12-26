@@ -7,6 +7,7 @@ outbox in the same transaction that removes the last readable reference.
 import hashlib
 import json
 import secrets
+import shutil
 import sqlite3
 import time
 import uuid
@@ -187,8 +188,15 @@ class Library:
                 for r in db.execute("SELECT id FROM versions UNION SELECT version FROM garbage")
             }
         for path in self.files.glob("*.pdf"):
-            if path.stem not in known:
+            try:
+                identifier = uuid.UUID(path.stem)
+            except ValueError:
+                continue
+            if identifier.version == 4 and str(identifier) == path.stem and path.stem not in known:
                 path.unlink(missing_ok=True)
+        for path in self.files.glob(".vegrag-parse-*"):
+            if path.is_dir() and not path.is_symlink():
+                shutil.rmtree(path)
 
     def claim(self, profile: str) -> Job | None:
         with self.db(True) as db:

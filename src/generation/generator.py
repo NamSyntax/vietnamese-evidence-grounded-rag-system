@@ -3,6 +3,7 @@
 import asyncio
 import json
 import re
+from collections.abc import Callable
 from dataclasses import asdict
 from typing import Any, Literal
 
@@ -207,7 +208,14 @@ class Generator:
                 selected.append(c)
         return selected
 
-    async def generate(self, question: str, context: list[Chunk]) -> dict:
+    async def generate(
+        self,
+        question: str,
+        context: list[Chunk],
+        *,
+        before_send: Callable[[], None] | None = None,
+        trace: dict | None = None,
+    ) -> dict:
         if not context:
             return response("abstained", [], [])
         if self.settings.generator == "extractive":
@@ -226,6 +234,8 @@ class Generator:
             },
         }
         async with self.slot:
+            if before_send:
+                before_send()
             r = await self.client.post(
                 self.settings.ollama_url.rstrip("/") + "/api/chat", json=payload
             )
@@ -235,6 +245,13 @@ class Generator:
             if raw.get("done_reason") == "length":
                 raise ValueError("truncated")
             proposal = Proposal.model_validate_json(raw["message"]["content"])
+            if trace is not None:
+                trace["prompt_tokens"] = raw.get("prompt_eval_count")
+                trace["output_tokens"] = raw.get("eval_count")
+                if raw.get("eval_duration") and raw.get("eval_count"):
+                    trace["tokens_per_second"] = round(
+                        1e9 * raw["eval_count"] / raw["eval_duration"], 2
+                    )
         except (ValueError, ValidationError, KeyError, TypeError) as exc:
             raise RuntimeError("Mô hình trả về dữ liệu không hợp lệ.") from exc
         return verify(proposal, context, question)
