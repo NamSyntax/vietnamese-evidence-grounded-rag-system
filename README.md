@@ -1,198 +1,74 @@
-# 🇻🇳 Vietnamese RAG System (Production-Ready)
+# Vietnamese Evidence-Grounded RAG System
 
-![Python](https://img.shields.io/badge/Python-3.10+-blue.svg)
-![FastAPI](https://img.shields.io/badge/FastAPI-0.100+-009688.svg)
-![Streamlit](https://img.shields.io/badge/Streamlit-1.25+-FF4B4B.svg)
-![Qdrant](https://img.shields.io/badge/Qdrant-Hybrid_Search-red.svg)
-![Ollama](https://img.shields.io/badge/Ollama-Qwen2.5-black.svg)
-![Redis](https://img.shields.io/badge/Redis-Caching-dc382d.svg)
+**VietRAG** is a local reading workspace for Vietnamese PDFs. Ask a question across selected documents, open a citation and inspect the highlighted lines on the original page. A single source can cross a page boundary.
 
-> A production-oriented Retrieval-Augmented Generation (RAG) system designed with explicit trade-offs in retrieval quality, latency, and evaluation.
+[Tiếng Việt](README.vi.md) · [Download v1.0.0](https://github.com/NamSyntax/vietnamese-evidence-grounded-rag-system/releases/tag/v1.0.0) · [Watch the 21-second demo](docs/images/demo.webm) · [Mobile view](docs/images/mobile.png) · [Evaluation](docs/evaluation.md)
 
----
+![Vietnamese question with a clickable answer and the corresponding PDF lines highlighted](docs/images/demo.png)
 
-## Demo
-<p align="center">
-  <img src="https://raw.githubusercontent.com/NamSyntax/vietnamese-rag-system/master/docs/Demo.gif" width="95%"/>
-</p>
+## Try it
 
----
-## Features
+With Docker Compose from a checkout, start the application with Vietnamese OCR included.
 
-- Hybrid retrieval (dense + sparse) with Reciprocal Rank Fusion (RRF)
-- Query expansion for Vietnamese normalization (case, accent removal)
-- Cross-encoder reranking (BGE-Reranker) for precision optimization
-- Semantic diversity filtering to remove redundant context
-- Async FastAPI pipeline with streaming responses
-- Redis-based exact-match caching for latency reduction
-- LLM-as-a-judge evaluation with automated root cause analysis
+```sh
+git clone https://github.com/NamSyntax/vietnamese-evidence-grounded-rag-system.git
+cd vietnamese-evidence-grounded-rag-system
+docker compose up --build -d
+```
 
-## System Architecture & Workflow
+Open [localhost:8000](http://127.0.0.1:8000). Choose **Thử tài liệu mẫu**, then ask **Mỗi năm nhân viên được nghỉ phép bao nhiêu ngày?** Click **[1]** to check “12 ngày” in the fictional handbook. The default uses BM25 and verbatim excerpts on CPU. No API key, vector database server or GPU is required. The first build downloads dependencies. [Container guide](docs/containers.md)
 
-The system is built with **FastAPI** (backend) and **Streamlit** (frontend), integrating the following core workflows:
+### Run without Docker
 
-1. **Ingestion (`src/ingestion`)**: Parses PDFs using `PyMuPDF`. Instead of standard token splitting, it applies structural chunking with length constraints and overlapping. Vietnamese text is segmented using `underthesea` for better embedding accuracy.
-2. **Vector Store (`src/ingestion/vector_store.py`)**: Asynchronously manages document embeddings in **Qdrant**. It computes both dense vectors and sparse lexical weights using the `BGE-M3` model.
-3. **Retrieval (`src/retrieval`)**: 
-   - **Query Expansion:** Normalizes and expands the user query.
-   - **Hybrid Search:** Executes concurrent searches on Qdrant using Reciprocal Rank Fusion (RRF) to combine dense and sparse results.
-   - **Reranking & Filtering:** Uses `bge-reranker-v2-m3` to score top candidates, followed by a custom Cosine-Similarity Diversity Filter to remove semantically redundant chunks.
-4. **Generation (`src/generation`)**: Constructs context-aware prompts with length protection. Streams responses via **Ollama** running `Qwen2.5:7b-instruct`.
-5. **Caching (`src/core/cache.py`)**: Uses **Redis** to cache LLM responses and manage async background task statuses (e.g., file upload progress).
+Use Python 3.12 and [uv](https://docs.astral.sh/uv/). The `vietrag.tar.gz` release asset contains the tested web build. Extract it into an empty directory, then run the commands below there. When using a Git checkout or GitHub's automatic source archive, first build the web app with Node.js 24.15+ and `(cd frontend && npm ci && npm run build)`.
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/NamSyntax/vietnamese-rag-system/master/docs/RAGSystemArchitecture.png" width="95%"/>
-</p>
+```sh
+uv sync --locked --no-dev
+.venv/bin/python main.py doctor
+.venv/bin/python main.py serve
+```
 
-## Key Design Insights
+Shell examples target Linux. For scanned documents, [install the OCR language pack](docs/ingestion.md) and set `TESSDATA_PREFIX` before starting the server. To use BGE-M3, the cross-encoder or Qwen through Ollama, follow the [local model guide](docs/models.md). See [.env.example](.env.example) for available profiles.
 
-This system is not just a RAG implementation — it is built around several critical observations:
+### Test a missing page
 
-- **Hybrid retrieval alone is insufficient**  
-  → Dense + sparse improves recall, but introduces semantic noise.
+1. Upload [the two-page library notice](data/across-pages.pdf). Ask **Thư viện giữ sách đã đặt cho bạn đọc trong bao nhiêu giờ?**
+2. Follow the citation from the rule on page 1 to **48 giờ** and the start condition on page 2.
+3. Select **Thay tài liệu** and choose [the same notice with page 2 removed](data/first-page.pdf). Ask again. The response should now indicate insufficient evidence.
+4. Delete the document. Its previous citations can no longer fetch that PDF through the API.
 
-- **Reranking is mandatory, not optional**  
-  → Cross-encoder reranking significantly improves precision, but adds latency (O(N)).
+The CLI uses the same API. In a second shell, run `.venv/bin/python main.py ask "Thư viện giữ sách đã đặt cho bạn đọc trong bao nhiêu giờ?" data/across-pages.pdf`. The CLI revokes its temporary session after the response. [Interactive API](http://127.0.0.1:8000/docs) · [API examples](docs/api.md)
 
-- **Redundancy is a hidden bottleneck**  
-  → Retrieved chunks often contain overlapping information → solved via cosine-similarity diversity filtering.
+## How it works
 
-- **Exact-match caching works surprisingly well**  
-  → For document QA, repeated queries are common → simple hashing provides high ROI.
+- PDF text, optional OCR and simple tables become versioned passages with page coordinates. Replacing a PDF publishes a new version only after indexing succeeds.
+- Vietnamese BM25 supports folded accents and document identifiers. Optional dense and learned sparse retrieval, rank fusion and reranking run locally. Retrieval, prompt packing and citation membership are measured separately.
+- The default returns source text. Optional Ollama generation proposes claims and quotes. The verifier checks source membership and selected factual constraints. The UI distinguishes partial, conflicting, unanswerable and ambiguous requests. **A valid citation does not guarantee that a claim is true.**
+- One server owns SQLite and a PDF directory. The browser keeps a tab-scoped token. The default session lifetime is 24 hours. Choose **Xóa phiên làm việc** to revoke access and initiate cleanup. Use the service on a trusted local machine. [Architecture, privacy and migration](docs/architecture.md)
 
-- **Evaluation must be decomposed**  
-  → Retrieval and generation are evaluated separately to identify real failure modes.
+## What we measured
 
-## Tech Stack
+| Experiment | Observed result | Scope |
+|---|---|---|
+| [PDF coverage](docs/ingestion.md) | 607/607 pages yielded evidence regions | Seven public PDFs. Page coverage does not measure OCR correctness. |
+| [Retrieval](docs/retrieval.md) | BM25 194/238, hybrid with reranker 215/238 | Top eight passages, relaxed text coverage. An alternative splitter reached 229/238. |
+| [Default prompt](docs/audit.md) | 195/238 with source constraints | All references covered at the 90% five-gram threshold in the aligned source PDF. |
+| [Independent stress test](docs/evaluation.md) | 7/24 with both passages, 19/24 correct abstentions, 5/24 strict pairs | Synthetic, closely related distractors. Literal matching and citation checks, no independent human review. |
+| [HTTP load](docs/performance.md) | 16.83 ms p95 at four callers without Redis | Warm CPU, two-page demo, no background ingestion. |
+| [Neural serving](docs/models.md) | 1.95 s p95 at one caller, 4.81 s at four | Hybrid, reranker and Qwen2.5 7B on an 8 GiB laptop GPU. Eight calls per configuration. |
 
-- **Backend:** FastAPI, Python `asyncio`
-- **Frontend:** Streamlit
-- **Vector Database:** Qdrant (Async Client)
-- **Caching:** Redis
-- **Models:** BAAI/bge-m3 (Embedding), BAAI/bge-reranker-v2-m3 (Reranking), Qwen2.5:7b-instruct (Generation via Ollama)
-- **NLP:** Underthesea (Vietnamese word segmentation)
+Use this release to find and check passages. Expect false refusals, incomplete answers and occasional misattribution, particularly on paraphrases, exceptions and similar rules. Legal documents are a test corpus. The system does not determine which law is currently in force.
 
-## What This System Gets Right
+## Develop and verify
 
-- Separates retrieval quality from generation quality  
-- Uses reranking to correct hybrid retrieval noise  
-- Handles Vietnamese-specific preprocessing (segmentation + normalization)  
-- Implements async streaming for better UX  
-- Includes a full evaluation pipeline with failure diagnosis (not just metrics)
+```sh
+uv sync --locked --extra vector --extra cache
+.venv/bin/ruff check src tests scripts benchmarks main.py
+.venv/bin/mypy src main.py
+.venv/bin/python -m pytest -q
+(cd frontend && npm ci && npm test && npm run build)
+```
 
-## Installation
+With the server running, use `cd frontend && npx playwright install chromium && npm run test:e2e`. Additional tests need [services](docs/containers.md), [OCR](docs/ingestion.md), [weights](docs/models.md) or the public corpus. [Reproduction instructions](docs/evaluation.md) · [Pre-v1 experiments](docs/research-2026-12/README.md) · [Changelog](CHANGELOG.md)
 
-### Prerequisites
-- [uv](https://docs.astral.sh/uv/) (Highly Recommend)
-- Docker (for Qdrant and Redis)
-- [Ollama](https://ollama.com) installed locally.
-- Python 3.12+ (managed by `uv`)
-
-### Setup Steps
-
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/NamSyntax/vietnamese-rag-system.git
-   cd vietnamese-rag-system
-   ```
-
-2. **Install dependencies:**
-   With `uv`, all dependencies and the virtual environment are managed automatically:
-   ```bash
-   uv sync
-   ```
-
-3. **Start required services:**
-   Ensure Docker and Ollama are running, then pull the necessary models:
-   ```bash
-   # Run Qdrant and Redis via Docker
-   docker run -d -p 6333:6333 qdrant/qdrant
-   docker run -d -p 6379:6379 redis
-   
-   # Pull the local LLM
-   ollama pull qwen2.5:7b-instruct
-   ```
-
-4. **Environment Configuration:**
-   Create a `.env` file in the root directory (refer to the template below):
-   ```env
-   QDRANT_HOST="localhost"
-   QDRANT_PORT=6333
-   REDIS_URL="redis://localhost:6379"
-   OLLAMA_BASE_URL="http://localhost:11434/api/chat"
-   LLM_MODEL_NAME="qwen2.5:7b-instruct"
-   GEMINI_API_KEY="your_api_key_for_evaluation"
-   ```
-
-## Usage
-
-The system consists of a backend API and a frontend UI.
-
-1. **Start the FastAPI server:**
-   ```bash
-   uv run uvicorn src.api.main:app --host 0.0.0.0 --port 8000
-   ```
-
-2. **Start the Streamlit UI:**
-   ```bash
-   uv run streamlit run src/ui/app.py
-   ```
-
-Open http://localhost:8501 to upload a PDF and start querying.
-
-
-
-## Evaluation & Benchmarks
-
-To ensure the system's reliability in practical applications, we implemented a comprehensive **LLM-as-a-Judge** evaluation pipeline (`src/evaluation/evaluator.py`). 
-
-### Dataset
-The evaluation is conducted on a custom **420-question Vietnamese Legal QA Dataset**, featuring diverse query types including unanswerable questions to test hallucination resistance.
-- A 10-row sample is included in `data/sample_evaluation.jsonl` for quick inspection.
-- The full, complete dataset is hosted on Hugging Face: [**🤗 NamSyntax/Vietnamese-Legal-QA-RAG**](https://huggingface.co/datasets/NamSyntax/Vietnamese-Legal-QA-RAG)
-
-### Evaluation Methodology
-The pipeline independently assesses both the **Retriever** and the **Generator** to pinpoint exact bottlenecks, rather than just grading the final answer.
-
-1. **Semantic Retrieval Evaluation:** Instead of brittle exact-string matching, we utilize a Cross-Encoder (`bge-reranker-v2-m3`) to compute the semantic similarity between the retrieved chunks and the Ground Truth context.
-   - **Metrics:** `Hit@K`, `MRR` (Mean Reciprocal Rank), `Recall@K`.
-
-2. **Grounded Generation Evaluation (LLM Judge):** We employ `gemini-2.5-flash` with a strict grading prompt (Score 0-10) to act as an impartial judge.
-   - **Faithfulness:** Measures if the generated answer strictly adheres to the retrieved context (heavily penalizing hallucination).
-   - **Answer Correctness:** Measures if the generated answer semantically resolves the Ground Truth.
-   - **Abstention Accuracy:** Evaluates the system's ability to correctly state "I don't know" when faced with out-of-context queries.
-
-3. **Automated Root Cause Analysis (RCA):**
-   The pipeline goes beyond raw numbers by automatically categorizing failure modes. If a query fails, the system diagnoses the root cause:
-   - *Retrieval Failure:* The necessary context was completely missing in the Top-K results.
-   - *Context Failure:* The context was retrieved but was too truncated or noisy.
-   - *Generation Failure:* The context was perfect, but the LLM failed to extract the answer or hallucinated.
-
-## 📊 Evaluation Results
-
-<p align="center">
-  <img src="https://raw.githubusercontent.com/NamSyntax/vietnamese-rag-system/master/docs/evaluation_plots/metrics_by_question_type.png" width="100%"/>
-</p>
-
-<p align="center">
-  <img src="https://raw.githubusercontent.com/NamSyntax/vietnamese-rag-system/master/docs/evaluation_plots/error_distribution_bar.png" width="100%"/>
-</p>
-
-<p align="left">
-  <img src="https://raw.githubusercontent.com/NamSyntax/vietnamese-rag-system/master/docs/evaluation_plots/overall_radar_chart.png" width="60%"/>
-</p>
-
-## Known Limitations
-
-- Cross-encoder reranking introduces latency (O(N) over candidates)
-- No semantic caching (only exact-match caching)
-- BackgroundTasks are not fault-tolerant (no queue / retry mechanism)
-- Performance not benchmarked under high concurrency
-- Context window limits may truncate long documents
-
-> These trade-offs were intentionally accepted to prioritize system clarity and local deployment simplicity.
-
-## Author
-
-**Vu Hoang Nam (NamSyntax)**  
-Email: [namsyntax@gmail.com](mailto:namsyntax@gmail.com)
+Project source is under [Apache-2.0](LICENSE). Review [third-party terms](docs/third-party.md), including PyMuPDF licensing, before redistribution or deployment.
