@@ -1,12 +1,12 @@
 # Độ trễ hỏi đáp và ảnh hưởng của việc nạp PDF
 
-Ở mức bốn yêu cầu đồng thời, p95 để nhận câu trả lời hoàn chỉnh là **17,54 ms** khi chỉ hỏi và **26,12 ms** khi phiên khác liên tục nạp PDF. Cả hai lượt đều chạy BM25 và trích nguyên văn trên CPU, tắt bộ nhớ đệm câu trả lời. Tất cả 1.200 yêu cầu trong nhóm này đều trả đúng chi tiết và dẫn đúng trang của tài liệu mẫu.
+Ở mức bốn yêu cầu đồng thời, p95 để nhận câu trả lời hoàn chỉnh là **16,83 ms** khi chỉ hỏi và **25,23 ms** khi phiên khác liên tục nạp PDF. Cả hai lượt đều chạy BM25 và trích nguyên văn trên CPU, tắt bộ nhớ đệm câu trả lời. Tất cả 1.200 yêu cầu trong nhóm này đều trả đúng chi tiết và dẫn đúng trang của tài liệu mẫu.
 
 Phép đo dùng [Sổ tay nhân viên](../data/handbook.pdf) dài hai trang với tám đoạn văn bản. Kết quả mô tả chi phí của một truy vấn ngắn qua HTTP trên cùng máy. Với PDF lớn, OCR, BGE-M3, reranker, Ollama hoặc máy chủ từ xa, cần đo lại trên cấu hình triển khai.
 
 ## Kết quả
 
-Mỗi hàng gồm 200 câu hỏi, sau tám lượt khởi động cho mỗi cấu hình. Hai cột độ trễ tính bằng mili giây, ghi **p50 / p95**. Cột “Đang nạp” đếm số câu bắt đầu trong lúc phiên khác báo trạng thái `processing`. Các khoảng giữa hai lần nạp vẫn tính vào kết quả toàn hàng. Cột “Câu/giây” chỉ tính câu trả lời thành công.
+Mỗi hàng gồm 200 câu hỏi, sau tám lượt khởi động cho mỗi cấu hình. Độ trễ tính bằng mili giây, ghi **p50 / p95**. Cột “Đang nạp” đếm số câu bắt đầu trong lúc phiên khác báo trạng thái `processing`. Các khoảng giữa hai lần nạp vẫn tính vào kết quả toàn hàng. Cột “Câu/giây” chỉ tính câu trả lời thành công.
 
 ### Tắt bộ nhớ đệm câu trả lời
 
@@ -14,12 +14,12 @@ Mỗi hàng gồm 200 câu hỏi, sau tám lượt khởi động cho mỗi cấ
 
 | Đồng thời | Nạp PDF nền | Đang nạp | TTFT | Hoàn chỉnh | Câu/giây | Lỗi |
 |---:|:---:|---:|---:|---:|---:|---:|
-| 1 | Tắt | 0 | 3,59 / 4,40 | 4,10 / 4,99 | 220,97 | 0 |
-| 2 | Tắt | 0 | 7,16 / 8,85 | 8,04 / 9,67 | 235,01 | 0 |
-| 4 | Tắt | 0 | 12,77 / 15,95 | 14,52 / 17,54 | 251,75 | 0 |
-| 1 | Bật | 189 | 4,07 / 6,78 | 4,63 / 7,29 | 180,44 | 0 |
-| 2 | Bật | 185 | 8,03 / 15,07 | 8,95 / 16,50 | 198,47 | 0 |
-| 4 | Bật | 171 | 14,09 / 20,60 | 15,78 / 26,12 | 223,97 | 0 |
+| 1 | Tắt | 0 | 3,28 / 3,45 | 3,74 / 3,93 | 250,99 | 0 |
+| 2 | Tắt | 0 | 6,44 / 7,83 | 7,07 / 8,56 | 263,58 | 0 |
+| 4 | Tắt | 0 | 12,08 / 15,11 | 13,36 / 16,83 | 272,44 | 0 |
+| 1 | Bật | 192 | 3,82 / 5,74 | 4,30 / 6,11 | 197,69 | 0 |
+| 2 | Bật | 180 | 6,92 / 9,40 | 7,77 / 10,34 | 231,41 | 0 |
+| 4 | Bật | 174 | 13,08 / 23,69 | 14,83 / 25,23 | 238,34 | 0 |
 
 ### Câu trả lời đã có trong Redis
 
@@ -27,12 +27,27 @@ Mỗi hàng gồm 200 câu hỏi, sau tám lượt khởi động cho mỗi cấ
 
 | Đồng thời | Nạp PDF nền | Đang nạp | TTFT và hoàn chỉnh | Câu/giây | Lỗi |
 |---:|:---:|---:|---:|---:|---:|
-| 1 | Tắt | 0 | 1,89 / 2,44 | 452,62 | 0 |
-| 2 | Tắt | 0 | 3,09 / 4,33 | 555,91 | 0 |
-| 4 | Tắt | 0 | 6,24 / 9,69 | 516,65 | 0 |
-| 1 | Bật | 191 | 1,92 / 3,12 | 404,35 | 0 |
-| 2 | Bật | 191 | 3,63 / 6,11 | 439,54 | 0 |
-| 4 | Bật | 182 | 7,10 / 16,00 | 478,31 | 0 |
+| 1 | Tắt | 0 | 1,74 / 1,96 | 502,40 | 0 |
+| 2 | Tắt | 0 | 2,77 / 3,35 | 642,86 | 0 |
+| 4 | Tắt | 0 | 5,19 / 6,50 | 711,50 | 0 |
+| 1 | Bật | 194 | 1,98 / 2,93 | 373,60 | 0 |
+| 2 | Bật | 191 | 3,46 / 5,12 | 471,92 | 0 |
+| 4 | Bật | 183 | 7,18 / 12,27 | 483,13 | 0 |
+
+## Đối chiếu với lần đo trước
+
+Bảng dưới ghi p95 nhận câu trả lời hoàn chỉnh, đơn vị ms. Mỗi ô đọc theo thứ tự **lần trước → lần này**. Lần trước được lưu ở commit [`3b49fa13c927`](https://github.com/NamSyntax/vietnamese-evidence-grounded-rag-system/commit/3b49fa13c927d644deaaa1f82df044a475e0fac4). Có thể xem lại toàn bộ số liệu bằng `git show 3b49fa13c927:benchmarks/results/load.json` và `git show 3b49fa13c927:benchmarks/results/load-redis.json`.
+
+| Bộ nhớ đệm câu trả lời | Nạp PDF nền | 1 yêu cầu | 2 đồng thời | 4 đồng thời |
+|---|:---:|---:|---:|---:|
+| Tắt | Tắt | 4,99 → 3,93 | 9,67 → 8,56 | 17,54 → 16,83 |
+| Tắt | Bật | 7,29 → 6,11 | 16,50 → 10,34 | 26,12 → 25,23 |
+| Khớp Redis | Tắt | 2,44 → 1,96 | 4,33 → 3,35 | 9,69 → 6,50 |
+| Khớp Redis | Bật | 3,12 → 2,93 | 6,11 → 5,12 | 16,00 → 12,27 |
+
+Hai lần dùng cùng mã thử tải, tệp PDF, phiên bản thư viện, ảnh Redis và số câu hỏi cho từng mức đồng thời. Lần đo mới diễn ra sau khi bổ sung kiểm tra bằng chứng trong cùng câu và kiểm tra lại quyền truy cập trước khi suy luận. Cả hai lần đều có 2.400/2.400 câu vượt qua kiểm tra câu trả lời và trích dẫn.
+
+p95 nhận câu trả lời hoàn chỉnh thấp hơn ở cả 12 trường hợp trong lần đo mới. Tuy vậy, khi tắt Redis và nạp PDF nền với bốn yêu cầu đồng thời, p95 nhận phần văn bản đầu tiên tăng từ 20,60 lên 23,69 ms. Tải nền của máy và số câu trùng thời gian nạp PDF khác nhau giữa hai lần. Chưa thể quy chênh lệch độ trễ cho riêng các thay đổi trong mã.
 
 ## Cách đo
 
