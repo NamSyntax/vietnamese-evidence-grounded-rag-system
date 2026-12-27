@@ -100,3 +100,9 @@ def test_do_not_use_a_duration_from_an_unrelated_sentence():
     assert (
         extract("Thời hạn cấp lại thẻ thành viên là bao lâu?", [paragraph])["status"] == "abstained"
     )
+
+
+def test_clock_time_is_not_a_duration():
+    item = passage("Nhân viên đăng ký làm việc từ xa trước 16:00 hôm trước.")
+    assert extract("Làm việc từ xa cần đăng ký trước mấy giờ?", [item])["status"] == "answered"
+    assert extract("Làm việc từ xa trong bao nhiêu giờ?", [item])["status"] == "abstained"

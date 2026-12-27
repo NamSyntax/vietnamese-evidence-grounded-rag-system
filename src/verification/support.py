@@ -50,7 +50,8 @@ def answer_shape(q: str, text: str) -> bool:
     if re.search(r"bao lâu|thời hạn|mất bao nhiêu thời gian", q) and not re.search(_DURATION, text):
         return False
     if unit := re.search(rf"(?:bao nhiêu|mấy)\s+({_UNIT})\b", q):
-        if not re.search(rf"\b{_VALUE}\s*{unit[1]}\b", text):
+        clock = unit[0] == "mấy giờ" and re.search(r"\b(?:[01]?\d|2[0-3]):[0-5]\d\b", text)
+        if not clock and not re.search(rf"\b{_VALUE}\s*{unit[1]}\b", text):
             return False
     if "nhiệt độ" in q and "bao nhiêu" in q and not re.search(r"\d+\s*(?:°|độ)", text):
         return False
