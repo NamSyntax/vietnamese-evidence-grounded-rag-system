@@ -1,4 +1,6 @@
-# Hướng nâng cấp Vietnamese RAG System
+# Khảo sát Vietnamese RAG System trước v1.0
+
+Báo cáo này đánh giá nguyên mẫu tại `07ce38a`. Các lỗi và đề xuất bên dưới mô tả phiên bản đó. Xem [hướng dẫn VietRAG](../../README.vi.md) và [kết quả đánh giá v1.0](../evaluation.md) để đối chiếu với bản phát hành.
 
 **Ngày khảo sát 27/12/2026** · [Mã nguồn 07ce38a](https://github.com/NamSyntax/vietnamese-evidence-grounded-rag-system/tree/07ce38ad4535462b8dfb78f4752123343bacc4d1) · [Thí nghiệm và giới hạn](experiment.md) · [Dữ liệu từng câu](evidence.csv) · [Chạy lại](reproduce.py)
 
