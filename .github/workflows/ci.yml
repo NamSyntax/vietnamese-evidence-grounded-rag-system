@@ -99,15 +99,15 @@ jobs:
           test "$GITHUB_REF_NAME" = "v$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml","rb"))["project"]["version"])')"
           sha256sum --check SHA256SUMS
           notes="docs/releases/$GITHUB_REF_NAME.md"
+          test -s "$notes"
           gzip -dc vietrag.tar.gz > "$RUNNER_TEMP/bundle.tar"
           head=$(git rev-parse HEAD)
           test "$(git get-tar-commit-id < "$RUNNER_TEMP/bundle.tar")" = "$head"
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)" = "$head"
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            # Refuse to replace a published archive unless its exact digest was approved in the notes.
+            # Require an explicit checksum for the asset being replaced.
             gh release download "$GITHUB_REF_NAME" --pattern vietrag.tar.gz --dir previous
-            prior=$(sha256sum previous/vietrag.tar.gz | cut -d' ' -f1)
-            grep -Fxq "Previous archive SHA-256 · \`$prior\`" "$notes"
+            (cd previous && sha256sum --check --strict "../.github/release-checks/$GITHUB_REF_NAME.sha256")
             gh release upload "$GITHUB_REF_NAME" vietrag.tar.gz SHA256SUMS --clobber
             gh release edit "$GITHUB_REF_NAME" --notes-file "$notes"
           else
